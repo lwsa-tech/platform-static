@@ -1807,7 +1807,7 @@
         "egress": {
           "type": "boolean",
           "default": false,
-          "description": "When true, the pods of this project can open connections to the private addresses of the data centre (databases, internal services). Projects without it cannot. A workload restricted with 'allowTo' still needs the data centre's ranges in its 'toCIDRs'. To publish a service to callers inside the data centre, use 'ingress.from' on the service instead."
+          "description": "When true, the pods of this project can open connections to the private addresses of the data centre (databases, internal services). Projects without it cannot. A workload that restricts its own egress ('egress.toCIDRs' or 'egress.toFQDNs') still needs the data centre's ranges in its 'egress.toCIDRs', and one with 'egress.enabled: false' reaches nothing outside the cluster, the data centre included. To publish a service to callers inside the data centre, use 'ingress.from' on the service instead."
         }
       }
     }
