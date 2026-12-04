@@ -163,7 +163,7 @@
           "ingress": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Exposes the service externally via HTTPS. TLS certificates are provisioned automatically for the configured hosts.",
+            "description": "Exposes the service externally via HTTPS. TLS certificates are provisioned automatically for the configured hosts. By default the service is published on the internet; 'from' publishes it to the organisation's data centre instead, or as well.",
             "properties": {
               "enabled": {
                 "type": "boolean",
@@ -203,6 +203,17 @@
                     }
                   }
                 }
+              },
+              "from": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "default": ["internet"],
+                "items": {
+                  "type": "string",
+                  "enum": ["internet", "datacenter"]
+                },
+                "description": "Where the service is published. 'internet' (the default) is the public gateway. 'datacenter' is the internal entrance, reachable only from the organisation's data centre, over HTTP and HTTPS, under the generated names '<project>-<service>.internal.<environment domain>' and '<project>-<service>.<cluster>.internal.<environment domain>'. List both to publish on both. 'datacenter' works only in an environment the platform team has linked to a data centre; elsewhere the blueprint is refused. 'hosts' (custom domains) applies to 'internet' only; 'sourceRanges' and 'paths' apply to both."
               }
             },
             "required": ["enabled"]
@@ -1785,6 +1796,18 @@
             "type": "string",
             "description": "OIDC username (e.g. 'alice@company.com')."
           }
+        }
+      }
+    },
+    "datacenter": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Access from this project to the organisation's data centre. Works only in an environment the platform team has linked to a data centre; elsewhere the blueprint is refused.",
+      "properties": {
+        "egress": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the pods of this project can open connections to the private addresses of the data centre (databases, internal services). Projects without it cannot. A workload restricted with 'allowTo' still needs the data centre's ranges in its 'toCIDRs'. To publish a service to callers inside the data centre, use 'ingress.from' on the service instead."
         }
       }
     }
