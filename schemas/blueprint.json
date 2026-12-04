@@ -182,10 +182,56 @@
                   "type": "string",
                   "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$"
                 },
-                "description": "CIDR ranges allowed to access the service. If omitted, all source IPs are allowed."
+                "description": "CIDR ranges allowed to access the service. If omitted, all source IPs are allowed. Applies to every path of the service's hostnames, including the ones listed in 'paths'."
+              },
+              "paths": {
+                "type": "array",
+                "description": "Sends path prefixes of this service's hostnames to other services of the same blueprint. Everything that no listed path matches keeps going to this service. The request path is passed on unchanged (no rewrite).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["path", "service"],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/[^\\s?#]+$",
+                      "description": "Path prefix, starting with '/' (e.g., '/api'). Matches the path itself and everything below it ('/api', '/api/users'), but not names that merely start the same way ('/apix'). '/' alone is not allowed: it is already this service."
+                    },
+                    "service": {
+                      "type": "string",
+                      "description": "Name of the service, declared in this same blueprint, that receives requests under the path. Its primary port is used. It does not need an ingress of its own."
+                    }
+                  }
+                }
               }
             },
             "required": ["enabled"]
+          },
+          "healthCheck": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "How the platform checks that the service is able to answer, on its primary port. A pod only receives traffic, and in a rolling update only replaces the previous version, once the check passes; a new version that never passes leaves the previous one serving. A service with ingress or expose enabled is checked even without this key (TCP connection to the port). Any other service is checked only when this key is declared.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Set to false to run the service without any check, including the one a service with ingress or expose gets by default. Defaults to true when healthCheck is declared."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^/",
+                "description": "HTTP path the application answers when it is able to serve (e.g., '/up' or '/healthz'). The check is an HTTP GET on the primary port that expects a 2xx or 3xx status and is sent with 'X-Forwarded-Proto: https'. If omitted, the check is a TCP connection to the port. With 'restart: true' this path also decides restarts, so it should not depend on other systems such as a database."
+              },
+              "restart": {
+                "type": "boolean",
+                "description": "When true, a container that stops passing the check for about a minute is restarted, and so is one that does not start passing it within startupSeconds. Defaults to false: a failing pod only stops receiving traffic."
+              },
+              "startupSeconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 3600,
+                "description": "Only with 'restart: true'. Seconds the application may take to pass the check for the first time before the container is restarted. Defaults to 180. Raise it for applications that take long to boot."
+              }
+            }
           },
           "autoInstrumentation": {
             "type": "object",
