@@ -11,7 +11,7 @@ def service(**extra):
 
 
 class DatacenterTest(unittest.TestCase):
-    """The two keys of the data-centre link: ingress.from and datacenter.egress."""
+    """The keys of the data-centre link: ingress.from, ingress.internalHosts and datacenter.egress."""
 
     @classmethod
     def setUpClass(cls):
@@ -41,6 +41,27 @@ class DatacenterTest(unittest.TestCase):
             "sourceRanges": ["10.250.0.0/24"],
             "paths": [{"path": "/api", "service": "bff"}],
         }))
+
+    def test_ingress_internal_hosts(self):
+        for names in (["app.corp.example.com"], ["app.corp.example.com", "legacy-app.corp.example.com"], ["a.b"], []):
+            with self.subTest(names=names):
+                self.validator.validate(service(ingress={"enabled": True, "from": ["datacenter"], "internalHosts": names}))
+        # Beside the public custom names, each on its own entrance.
+        self.validator.validate(service(ingress={
+            "enabled": True,
+            "from": ["internet", "datacenter"],
+            "hosts": ["app.example.com"],
+            "internalHosts": ["app.corp.example.com"],
+            "sourceRanges": ["10.250.0.0/24"],
+        }))
+
+    def test_ingress_internal_hosts_rejections(self):
+        # Exact, lower-case DNS names only: no wildcard, no scheme, no path, no single label.
+        for names in (["*.corp.example.com"], ["https://app.corp.example.com"], ["app.corp.example.com/api"], ["intranet"],
+                      ["App.Corp.Example.com"], ["app.corp.example.com."], ["app.corp.example.com", "app.corp.example.com"],
+                      "app.corp.example.com", [True], None):
+            with self.subTest(names=names):
+                self.assertFalse(self.validator.is_valid(service(ingress={"enabled": True, "from": ["datacenter"], "internalHosts": names})))
 
     def test_datacenter_egress(self):
         for declaration in ({}, {"egress": True}, {"egress": False}):

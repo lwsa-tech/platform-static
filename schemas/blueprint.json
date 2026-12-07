@@ -163,7 +163,7 @@
           "ingress": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Exposes the service externally via HTTPS. TLS certificates are provisioned automatically for the configured hosts. By default the service is published on the internet; 'from' publishes it to the organisation's data centre instead, or as well.",
+            "description": "Exposes the service externally via HTTPS. TLS certificates are provisioned automatically for the configured hosts. By default the service is published on the internet; 'from' publishes it to the organisation's data centre instead, or as well. Custom names: 'hosts' for the internet, 'internalHosts' for the data centre.",
             "properties": {
               "enabled": {
                 "type": "boolean",
@@ -174,7 +174,16 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Custom hostnames (e.g., 'app.example.com') for TLS certificate provisioning. The cluster's auto-generated domain is always included in addition to these."
+                "description": "Custom hostnames (e.g., 'app.example.com') on the public entrance, for TLS certificate provisioning. The cluster's auto-generated domain is always included in addition to these. Needs 'internet' in 'from' (the default). For a custom name on the internal entrance, use 'internalHosts'."
+              },
+              "internalHosts": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)+$"
+                },
+                "description": "Custom hostnames on the internal entrance (e.g., 'app.corp.example.com'): names of a domain your organisation owns, served only to its data centre. Needs 'datacenter' in 'from'. Each name is served over HTTPS with a Let's Encrypt certificate that renews by itself; on port 80 it answers with a redirect to HTTPS. The domain's owner creates two DNS records per name, once: '<name> CNAME <project>-<service>.internal.<environment domain>' for the traffic, and '_acme-challenge.<name> CNAME <name>.acme.<environment domain>' for the certificate. Exact names only, no wildcard, and none inside the platform's own environment domain. All names of a service share one certificate, issued once every name has its records."
               },
               "sourceRanges": {
                 "type": "array",
@@ -213,7 +222,7 @@
                   "type": "string",
                   "enum": ["internet", "datacenter"]
                 },
-                "description": "Where the service is published. 'internet' (the default) is the public gateway. 'datacenter' is the internal entrance, reachable only from the organisation's data centre, over HTTP and HTTPS, under the generated names '<project>-<service>.internal.<environment domain>' and '<project>-<service>.<cluster>.internal.<environment domain>'. List both to publish on both. 'datacenter' works only in an environment the platform team has linked to a data centre; elsewhere the blueprint is refused. 'hosts' (custom domains) applies to 'internet' only; 'sourceRanges' and 'paths' apply to both."
+                "description": "Where the service is published. 'internet' (the default) is the public gateway. 'datacenter' is the internal entrance, reachable only from the organisation's data centre, over HTTP and HTTPS, under the generated names '<project>-<service>.internal.<environment domain>' and '<project>-<service>.<cluster>.internal.<environment domain>'. List both to publish on both. 'datacenter' works only in an environment the platform team has linked to a data centre; elsewhere the blueprint is refused. 'hosts' (custom domains) applies to 'internet' only and 'internalHosts' to 'datacenter' only; 'sourceRanges' and 'paths' apply to both."
               }
             },
             "required": ["enabled"]
