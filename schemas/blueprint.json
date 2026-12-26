@@ -1421,7 +1421,7 @@
           "restoreFrom": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Bootstraps the database by restoring from a backup of another database instance. The source database must have existing backups. Not available during global recovery mode.",
+            "description": "Bootstraps the database by restoring from a backup of another database instance. The source database must have existing backups. NO BACKUPS are made of this database while restoreFrom is present: after the restore finishes and you have checked the data, remove restoreFrom so that backups start. Not available during global recovery mode: a restoreFrom left on a database then stops the whole blueprint from rendering.",
             "required": ["name"],
             "properties": {
               "name": {
@@ -1626,7 +1626,7 @@
     },
     "volumes": {
       "type": "array",
-      "description": "Persistent Volume Claims (PVCs) with ReadWriteOnce (RWO) access mode. Volumes are automatically included in k8up backup schedules. Mount them into services, cronjobs, or jobs via mountVolumes.",
+      "description": "Persistent Volume Claims (PVCs) with ReadWriteOnce (RWO) access mode. Volumes are automatically included in k8up backup schedules, except while restoreFrom is present. Mount them into services, cronjobs, or jobs via mountVolumes.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -1644,7 +1644,7 @@
           "restoreFrom": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Restores volume data from a restic backup at PVC creation time. Creates a restore Job that pulls the latest snapshot from S3-compatible storage.",
+            "description": "Restores volume data from a restic backup at PVC creation time. Creates a restore Job that pulls the latest snapshot from S3-compatible storage. NO BACKUPS are made of this volume while restoreFrom is present: after the restore finishes and you have checked the data, remove restoreFrom so that backups start.",
             "required": ["name"],
             "properties": {
               "name": {
