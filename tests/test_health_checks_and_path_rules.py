@@ -60,6 +60,15 @@ class HealthChecksAndPathRulesTest(unittest.TestCase):
             "paths": [{"path": "/api", "service": "bff"}, {"path": "/assets/v2", "service": "static"}],
         }))
 
+    def test_path_rule_with_its_own_source_ranges(self):
+        self.validator.validate(service(ingress={
+            "enabled": True,
+            "paths": [
+                {"path": "/api", "service": "bff"},
+                {"path": "/sidekiq", "service": "web", "sourceRanges": ["203.0.113.0/24", "10.0.0.0/8"]},
+            ],
+        }))
+
     def test_path_rule_rejections(self):
         for paths in (
             [{"path": "/api"}],
@@ -69,6 +78,11 @@ class HealthChecksAndPathRulesTest(unittest.TestCase):
             [{"path": "/api?x=1", "service": "bff"}],
             [{"path": "/api", "service": "bff", "rewrite": "/"}],
             [{"path": "/api", "service": "bff", "port": 8080}],
+            [{"path": "/api", "service": "bff", "sourceRanges": []}],
+            [{"path": "/api", "service": "bff", "sourceRanges": None}],
+            [{"path": "/api", "service": "bff", "sourceRanges": "10.0.0.0/8"}],
+            [{"path": "/api", "service": "bff", "sourceRanges": ["10.0.0.1"]}],
+            [{"path": "/api", "service": "bff", "sourceRanges": ["::1/128"]}],
         ):
             with self.subTest(paths=paths):
                 self.assertFalse(self.validator.is_valid(service(ingress={"enabled": True, "paths": paths})))

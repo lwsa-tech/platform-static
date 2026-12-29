@@ -191,7 +191,7 @@
                   "type": "string",
                   "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$"
                 },
-                "description": "CIDR ranges allowed to access the service. If omitted, all source IPs are allowed. Applies to every path of the service's hostnames, including the ones listed in 'paths'."
+                "description": "CIDR ranges allowed to access the service. If omitted, all source IPs are allowed. Applies to every path of the service's hostnames, including the ones listed in 'paths', except a path that has its own 'sourceRanges'. The 'sourceRanges' of a service that a path leads to do not apply to that path."
               },
               "paths": {
                 "type": "array",
@@ -208,7 +208,16 @@
                     },
                     "service": {
                       "type": "string",
-                      "description": "Name of the service, declared in this same blueprint, that receives requests under the path. Its primary port is used. It does not need an ingress of its own."
+                      "description": "Name of the service, declared in this same blueprint, that receives requests under the path. Its primary port is used. It does not need an ingress of its own. It can be this same service, to give one of its paths its own 'sourceRanges'."
+                    },
+                    "sourceRanges": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$"
+                      },
+                      "description": "CIDR ranges allowed to reach this path, on every hostname of the service. Replaces the service's 'sourceRanges' for this path: it can close one path of an open service (e.g., '/admin'), or open one path of a closed service ('0.0.0.0/0'). If omitted, the path follows the service's 'sourceRanges'. Needs platform version v2.9.1 or later in the environment: an older one ignores the field and leaves the path open, so check from an address that is not on the list."
                     }
                   }
                 }
